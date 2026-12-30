@@ -5,7 +5,8 @@ import { motion, AnimatePresence, Variants } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Plus, Trash2, TrendingUp, TrendingDown, Briefcase, Activity } from 'lucide-react';
-import { PortfolioHolding, addPortfolioHolding, removePortfolioHolding } from '@/lib/actions/portfolio.actions';
+import type { PortfolioHolding } from '@/lib/server/portfolio';
+import { addPortfolioHolding, removePortfolioHolding } from '@/lib/actions/portfolio.actions';
 import AddHoldingModal from '@/components/AddHoldingModal';
 import PortfolioChart from '@/components/PortfolioChart';
 
@@ -27,7 +28,7 @@ const COLORS = ['#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b', '#14b8a6'
 export default function PortfolioClient({ initialHoldings }: { initialHoldings: PortfolioHolding[] }) {
   const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   // Optimistic UI Hook
   const [optimisticHoldings, addOptimisticHolding] = useOptimistic(
@@ -35,16 +36,16 @@ export default function PortfolioClient({ initialHoldings }: { initialHoldings: 
     (state, action: { type: 'add' | 'remove'; payload: any }) => {
       if (action.type === 'add') {
         const optimisticId = `optimistic-${Date.now()}`;
-        return [...state, { ...action.payload, _id: optimisticId }];
+        return [...state, { ...action.payload, id: optimisticId }];
       }
       if (action.type === 'remove') {
-        return state.filter((h) => h._id !== action.payload.id);
+        return state.filter((h) => h.id !== action.payload.id);
       }
       return state;
     }
   );
 
-  const handleAdd = async (data: any) => {
+  const handleAdd = (data: any) => {
     // Generate an optimistic holding using Finnhub generic math
     const optimisticCost = data.averagePrice * data.shares;
     const newHolding = {
@@ -60,29 +61,21 @@ export default function PortfolioClient({ initialHoldings }: { initialHoldings: 
       dailyChangePercent: 0,
     };
 
-    startTransition(() => {
+    // The optimistic row lasts until the server answers, then real data or the old list replaces it.
+    startTransition(async () => {
       addOptimisticHolding({ type: 'add', payload: newHolding });
+      const result = await addPortfolioHolding(data).catch(() => null);
+      if (result?.success) toast.success('Holding added', { description: `${data.symbol} has been added to your portfolio.` });
+      else toast.error('Could not add holding', { description: result?.error ?? 'Please try again.' });
     });
-
-    try {
-      await addPortfolioHolding(data);
-      toast.success("Holding added", { description: `${data.symbol} has been added to your portfolio.` });
-    } catch (e) {
-      console.error(e);
-    }
   };
 
-  const handleRemove = async (id: string) => {
-    startTransition(() => {
+  const handleRemove = (id: string) => {
+    startTransition(async () => {
       addOptimisticHolding({ type: 'remove', payload: { id } });
+      const result = await removePortfolioHolding(id).catch(() => null);
+      if (!result?.success) toast.error('Could not remove holding', { description: 'Please try again.' });
     });
-
-    try {
-      await removePortfolioHolding(id);
-      // window.location.reload();
-    } catch (e) {
-      console.error(e);
-    }
   };
 
   // Derived Summary Math
@@ -125,7 +118,7 @@ export default function PortfolioClient({ initialHoldings }: { initialHoldings: 
             </h1>
             <p className="text-gray-400 mt-1 flex items-center gap-2 text-sm">
               <Activity className="w-4 h-4 text-emerald-500" />
-              Live market sync active
+              Prices refresh when the page loads
             </p>
           </div>
           
@@ -186,7 +179,7 @@ export default function PortfolioClient({ initialHoldings }: { initialHoldings: 
                     <Briefcase className="w-8 h-8 text-gray-500" />
                   </div>
                   <h4 className="text-white font-medium text-lg">No assets yet</h4>
-                  <p className="text-gray-500 mb-6 text-sm">Add your first stock, ETF, or crypto to track your wealth.</p>
+                  <p className="text-gray-500 mb-6 text-sm">Add your first stock or ETF to track your wealth.</p>
                   <button onClick={() => setIsModalOpen(true)} className="text-emerald-500 hover:text-emerald-400 font-medium text-sm transition-colors">
                     Click here to add one
                   </button>
@@ -210,7 +203,7 @@ export default function PortfolioClient({ initialHoldings }: { initialHoldings: 
                        {optimisticHoldings.map((h) => (
                          <motion.tr 
                            layout
-                           key={h._id}
+                           key={h.id}
                            initial={{ opacity: 0, x: 40 }}
                            animate={{ opacity: 1, x: 0 }}
                            exit={{ opacity: 0, x: -40, scale: 0.95 }}
@@ -253,7 +246,7 @@ export default function PortfolioClient({ initialHoldings }: { initialHoldings: 
                              <button
                                onClick={(e) => {
                                  e.stopPropagation();
-                                 handleRemove(h._id);
+                                 handleRemove(h.id);
                                }}
                                className="text-gray-500 hover:text-red-500 hover:bg-red-500/10 p-2 rounded-lg transition-colors"
                              >

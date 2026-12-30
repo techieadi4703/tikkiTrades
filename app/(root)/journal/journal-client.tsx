@@ -18,21 +18,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-interface AIReview {
-  emotionalBiases: string[];
-  thesisStrength: number;
-  keyRisks: string[];
-  improvement: string;
-}
-
-interface JournalEntry {
-  _id: string;
-  userId: string;
-  ticker?: string;
-  entryText: string;
-  aiReview?: AIReview;
-  createdAt: string;
-}
+type JournalEntry = Awaited<ReturnType<typeof createJournalEntry>>;
 
 export default function JournalClient({ initialEntries }: { initialEntries: JournalEntry[] }) {
   const [entries, setEntries] = useState<JournalEntry[]>(initialEntries);
@@ -63,7 +49,8 @@ export default function JournalClient({ initialEntries }: { initialEntries: Jour
       setTicker('');
       setEntryText('');
       toast.dismiss(loadingToastId);
-      toast.success("Entry saved and reviewed!");
+      if (newEntry.aiReview) toast.success("Entry saved and reviewed!");
+      else toast.warning("Entry saved. The AI review is unavailable right now.");
     } catch (error) {
       if (loadingToastId) toast.dismiss(loadingToastId);
       toast.error("Failed to save entry. Please try again.");
@@ -74,14 +61,14 @@ export default function JournalClient({ initialEntries }: { initialEntries: Jour
   };
 
   const handleRetry = async () => {
-    if (!selectedEntry || !selectedEntry._id) return;
+    if (!selectedEntry || !selectedEntry.id) return;
     setIsRetrying(true);
     let loadingToastId;
     try {
       loadingToastId = toast.loading("Retrying Gemini AI analysis...");
-      const updatedEntry = await retryJournalAnalysis(selectedEntry._id);
+      const updatedEntry = await retryJournalAnalysis(selectedEntry.id);
       
-      const newEntries = entries.map(e => e._id === updatedEntry._id ? updatedEntry : e);
+      const newEntries = entries.map(e => e.id === updatedEntry.id ? updatedEntry : e);
       setEntries(newEntries);
       setSelectedEntry(updatedEntry);
       
@@ -129,7 +116,7 @@ export default function JournalClient({ initialEntries }: { initialEntries: Jour
           ) : (
             entries.map((entry) => (
               <motion.button
-                key={entry._id}
+                key={entry.id}
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.99 }}
                 onClick={() => {
@@ -137,14 +124,14 @@ export default function JournalClient({ initialEntries }: { initialEntries: Jour
                   setIsCreatingNew(false);
                 }}
                 className={`w-full text-left p-4 rounded-xl border transition-all ${
-                  selectedEntry?._id === entry._id && !isCreatingNew
+                  selectedEntry?.id === entry.id && !isCreatingNew
                     ? 'bg-emerald-500/10 border-emerald-500/30 ring-1 ring-emerald-500/50' 
                     : 'bg-[#0F0F0F] border-white/5 hover:border-white/10 hover:bg-[#151515]'
                 }`}
               >
                 <div className="flex justify-between items-start mb-2">
                   <span className={`font-bold text-lg ${
-                    selectedEntry?._id === entry._id && !isCreatingNew ? 'text-emerald-400' : 'text-gray-200'
+                    selectedEntry?.id === entry.id && !isCreatingNew ? 'text-emerald-400' : 'text-gray-200'
                   }`}>
                     {entry.ticker || 'General'}
                   </span>
@@ -241,7 +228,7 @@ export default function JournalClient({ initialEntries }: { initialEntries: Jour
                       </span>
                     ) : (
                       <>
-                        Simulate & Review <ChevronRight className="w-5 h-5" />
+                        Save & Review <ChevronRight className="w-5 h-5" />
                       </>
                     )}
                   </button>
@@ -250,7 +237,7 @@ export default function JournalClient({ initialEntries }: { initialEntries: Jour
             </motion.div>
           ) : selectedEntry ? (
             <motion.div
-              key={`view-${selectedEntry._id}`}
+              key={`view-${selectedEntry.id}`}
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
@@ -279,7 +266,7 @@ export default function JournalClient({ initialEntries }: { initialEntries: Jour
               </div>
 
               {/* AI Review Sections */}
-              {(!selectedEntry.aiReview || typeof selectedEntry.aiReview.thesisStrength !== 'number' || selectedEntry.aiReview.emotionalBiases?.[0] === "API Quota Exceeded") ? (
+              {(!selectedEntry.aiReview || typeof selectedEntry.aiReview.thesisStrength !== 'number') ? (
                 <motion.div 
                   initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
                   className="bg-[#0F0F0F] border border-red-500/20 rounded-2xl p-8 flex flex-col items-center justify-center text-center relative overflow-hidden group shadow-lg"
@@ -292,7 +279,7 @@ export default function JournalClient({ initialEntries }: { initialEntries: Jour
                   </div>
                   <h3 className="text-xl font-bold text-white mb-2 relative z-10">AI Analysis Unavailable</h3>
                   <p className="text-gray-400 max-w-md mb-8 relative z-10 text-sm leading-relaxed">
-                    Gemini API rate limit reached (Free Tier). Your trade journal was safely saved to the database, so your data is secure. You can manually re-trigger the AI Coach analysis below when you are ready.
+                    The AI review could not be completed. Your entry is saved, and you can try the review again below.
                   </p>
                   <button 
                     onClick={handleRetry}

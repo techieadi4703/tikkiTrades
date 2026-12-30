@@ -2,12 +2,12 @@
 import React, { useMemo, useState } from "react";
 import { addToWatchlist, removeFromWatchlist } from "@/lib/actions/watchlist.actions";
 import { motion } from "framer-motion";
+import { toast } from "sonner";
 
 const WatchlistButton = ({
   symbol,
   company,
   isInWatchlist,
-  showTrashIcon = false,
   type = "button",
   onRemove,
   compact = false,
@@ -15,7 +15,6 @@ const WatchlistButton = ({
   symbol: string;
   company: string;
   isInWatchlist?: boolean;
-  showTrashIcon?: boolean;
   type?: "button" | "icon";
   onRemove?: (symbol: string) => void;
   compact?: boolean;
@@ -34,11 +33,12 @@ const WatchlistButton = ({
     const next = !added;
     setAdded(next);
 
-    if (next) {
-      await addToWatchlist(symbol, company);
-    } else {
-      if (onRemove) onRemove(symbol);
-      await removeFromWatchlist(symbol);
+    const result = await (next ? addToWatchlist(symbol, company) : removeFromWatchlist(symbol)).catch(() => null);
+    if (!result?.success) {
+      setAdded(!next);
+      toast.error("Could not update your watchlist. Please try again.");
+    } else if (!next) {
+      onRemove?.(symbol);
     }
   };
 

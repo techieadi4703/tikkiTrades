@@ -1,6 +1,9 @@
 import { Suspense } from "react";
-import { isInWatchlist } from "@/lib/actions/watchlist.actions";
-import { getCompanyProfile } from "@/lib/actions/finnhub.actions";
+import { notFound, redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth/session";
+import { getCompanyProfile } from "@/lib/server/market-data";
+import { isInWatchlist } from "@/lib/server/watchlist";
+import { symbolSchema } from "@/lib/validations";
 import StockDetailsClient from "@/components/stocks/StockDetailsClient";
 import CompanyNewsFeed from "@/components/stocks/CompanyNewsFeed";
 import NewsSkeleton from "@/components/stocks/NewsSkeleton";
@@ -10,10 +13,16 @@ export interface StockDetailsPageProps {
 }
 
 export default async function StockDetails({ params }: StockDetailsPageProps) {
-  const { symbol } = await params;
-  const upper = symbol.toUpperCase();
-  const alreadyInWatchlist = await isInWatchlist(upper);
-  const profile = await getCompanyProfile(upper);
+  const user = await getCurrentUser();
+  if (!user) redirect("/sign-in");
+  const parsed = symbolSchema.safeParse(decodeURIComponent((await params).symbol));
+  if (!parsed.success) notFound();
+  const symbol = parsed.data;
+  const upper = symbol;
+  const [alreadyInWatchlist, profile] = await Promise.all([
+    isInWatchlist(user.id, symbol),
+    getCompanyProfile(symbol).catch(() => null),
+  ]);
   const companyName = profile?.name || upper;
 
   return (

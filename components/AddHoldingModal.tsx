@@ -3,13 +3,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Search, Loader2 } from 'lucide-react';
-import { searchStocks } from '@/lib/actions/finnhub.actions';
+import { searchStocks } from '@/lib/actions/market.actions';
 import { toast } from 'sonner';
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  onAdd: (data: { symbol: string; shares: number; averagePrice: number; datePurchased: Date }) => Promise<void>;
+  onAdd: (data: { symbol: string; shares: number; averagePrice: number; datePurchased: Date }) => void;
   existingSymbols: string[];
 }
 
@@ -66,7 +66,7 @@ export default function AddHoldingModal({ isOpen, onClose, onAdd, existingSymbol
     const upperSymbol = symbol.toUpperCase().trim();
     // Check for duplicate holdings
     if (existingSymbols.includes(upperSymbol)) {
-      toast.error("Duplicate Asset", { description: "You already have this asset in your portfolio. You currently cannot average down; delete and re-add to update."});
+      toast.error("Duplicate Asset", { description: "You already have this asset in your portfolio. Delete and re-add it to change the shares or price."});
       return;
     }
 

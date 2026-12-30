@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { BellPlus, Loader2, TrendingUp, TrendingDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,13 +16,6 @@ import {
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { createAlert } from '@/lib/actions/alert.actions';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"; // assuming select exists or we will use regular button group. If select missing, we can fallback to custom buttons. I'll use custom buttons for less dependencies and better Framer Motion integration.
 
 export default function AddAlertModal({ symbol }: { symbol: string }) {
   const [open, setOpen] = useState(false);
@@ -40,11 +33,15 @@ export default function AddAlertModal({ symbol }: { symbol: string }) {
 
     try {
       setIsLoading(true);
-      await createAlert({
+      const result = await createAlert({
         ticker: symbol,
         targetPrice: Number(targetPrice),
         condition
       });
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
       toast.success('Alert created successfully');
       setOpen(false);
       setTargetPrice('');
@@ -73,7 +70,7 @@ export default function AddAlertModal({ symbol }: { symbol: string }) {
         <DialogHeader>
           <DialogTitle className="text-xl font-bold text-gray-100">Create Price Alert for {symbol}</DialogTitle>
           <DialogDescription className="text-gray-400">
-            Get notified immediately when {symbol} crosses your target price.
+            Prices are checked every 15 minutes. You get one email and one in-app notification.
           </DialogDescription>
         </DialogHeader>
 

@@ -2,55 +2,56 @@ name: Tikki Trades CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build-and-test:
+  test:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 20
     services:
-      mongo:
-        image: mongo:7.0
-        ports:
-          - 27017:27017
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: vitest
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
       redis:
         image: redis:7-alpine
-        ports:
-          - 6379:6379
-
+        ports: ["6379:6379"]
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
-
-    - name: Set up Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: 22
-        cache: 'npm'
-
-    - name: Install dependencies
-      run: npm ci
-
-    - name: Run Linter
-      run: npm run lint
-
-    - name: Run Tests
-      run: npm run test
-
-    - name: Run Build
-      run: npm run build
-      env:
-        # Mock env vars needed at build time
-        NEXT_PUBLIC_HOST_URL: http://localhost:3000
-        NEXT_PUBLIC_SITE_URL: http://localhost:3000
-        BETTER_AUTH_SECRET: mock_secret_value_for_build
-        BETTER_AUTH_URL: http://localhost:3000
-        GEMINI_API_KEY: mock_gemini_key_for_build
-        GROQ_API_KEY: mock_groq_key_for_build
-        MONGODB_URI: mongodb://localhost:27017/tikki-trades
-        NEXT_PUBLIC_FINNHUB_API_KEY: mock_finnhub_key
-        FINNHUB_API_KEY: mock_finnhub_key
-        REDIS_URL: redis://localhost:6379
-        NEXT_PUBLIC_SENTRY_DSN: mock_sentry_dsn
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/vitest
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Create a separate database for browser tests
+        run: psql postgresql://postgres:postgres@localhost:5432/postgres -c 'create database e2e'
+      - run: npm run test:e2e
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/e2e
+          TEST_REDIS_URL: redis://localhost:6379
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report

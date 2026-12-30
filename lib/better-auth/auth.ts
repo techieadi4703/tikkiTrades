@@ -1,43 +1,27 @@
-import { betterAuth } from "better-auth";
-import { mongodbAdapter} from "better-auth/adapters/mongodb";
-import { connectToDatabase} from "@/database/mongoose";
-import { nextCookies} from "better-auth/next-js";
+import 'server-only';
+import { betterAuth } from 'better-auth';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { nextCookies } from 'better-auth/next-js';
+import { getDb } from '@/db';
+import * as schema from '@/db/schema';
 
-let authInstance: ReturnType<typeof betterAuth> | null = null;
+const createAuth = () => betterAuth({
+  database: drizzleAdapter(getDb(), {
+    provider: 'pg',
+    schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification },
+  }),
+  secret: process.env.BETTER_AUTH_SECRET,
+  baseURL: process.env.BETTER_AUTH_URL,
+  emailAndPassword: { enabled: true, minPasswordLength: 8, maxPasswordLength: 128, autoSignIn: true },
+  user: {
+    additionalFields: {
+      // input: false stops a sign-up request from choosing its own role.
+      role: { type: 'string', required: false, defaultValue: 'User', input: false },
+      isGuest: { type: 'boolean', required: false, defaultValue: false, input: false },
+    },
+  },
+  plugins: [nextCookies()],
+});
 
-export const getAuth = async () => {
-    if(authInstance) return authInstance;
-
-    const mongoose = await connectToDatabase();
-    const db = mongoose.connection.db;
-
-    if(!db) throw new Error('MongoDB connection not found');
-
-    authInstance = betterAuth({
-        database: mongodbAdapter(db as any),
-        secret: process.env.BETTER_AUTH_SECRET,
-        baseURL: process.env.BETTER_AUTH_URL,
-        emailAndPassword: {
-            enabled: true,
-            disableSignUp: false,
-            requireEmailVerification: false,
-            minPasswordLength: 8,
-            maxPasswordLength: 128,
-            autoSignIn: true,
-        },
-        user: {
-            additionalFields: {
-                role: {
-                    type: "string",
-                    required: false,
-                    defaultValue: "User"
-                }
-            }
-        },
-        plugins: [nextCookies()],
-    });
-
-    return authInstance;
-}
-
-export const auth = await getAuth();
+let instance: ReturnType<typeof createAuth> | undefined;
+export const getAuth = () => (instance ??= createAuth());

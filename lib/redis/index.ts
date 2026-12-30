@@ -1,69 +1,37 @@
 import Redis from 'ioredis';
 
-const REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6379';
+const globalForRedis = globalThis as unknown as { redis?: Redis };
 
-const redisClient = new Redis(REDIS_URL, {
-  maxRetriesPerRequest: 3,
-  retryStrategy(times) {
-    const delay = Math.min(times * 50, 2000);
-    return delay;
-  },
-});
+/** Connects on first command. When Redis is down, commands fail fast and callers fall back. */
+const redisClient = (globalForRedis.redis ??= new Redis(process.env.REDIS_URL || 'redis://localhost:6379', {
+  lazyConnect: true,
+  maxRetriesPerRequest: 1,
+  commandTimeout: 1_000,
+  retryStrategy: (times) => Math.min(times * 200, 5_000),
+}));
 
-redisClient.on('error', (err) => {
-  console.error('Redis client error:', err);
-});
-
-redisClient.on('connect', () => {
-  console.log('Connected to Redis');
-});
-
-/**
- * Get data from cache, if not present, execute fallback function and cache result.
- */
-export async function fetchWithCache<T>(
-  key: string,
-  fetchFn: () => Promise<T>,
-  ttlSeconds: number = 300
-): Promise<T> {
-  try {
-    const cachedData = await redisClient.get(key);
-    if (cachedData) {
-      return JSON.parse(cachedData) as T;
-    }
-  } catch (error) {
-    console.error(`Redis GET error for key ${key}:`, error);
-    // Proceed to fetchFn gracefully on Redis failure
-  }
-
-  const freshData = await fetchFn();
-
-  try {
-    await redisClient.setex(key, ttlSeconds, JSON.stringify(freshData));
-  } catch (error) {
-    console.error(`Redis SET error for key ${key}:`, error);
-  }
-
-  return freshData;
+if (redisClient.listenerCount('error') === 0) {
+  redisClient.on('error', (err) => console.error('Redis client error:', err.message));
 }
 
-export async function invalidateCache(keyPattern: string): Promise<void> {
+export async function fetchWithCache<T>(key: string, fetchFn: () => Promise<T>, ttlSeconds = 300): Promise<T> {
   try {
-    const stream = redisClient.scanStream({
-      match: keyPattern,
-      count: 100,
-    });
-
-    for await (const keys of stream) {
-      if (keys.length > 0) {
-        const pipeline = redisClient.pipeline();
-        keys.forEach((key: string) => pipeline.del(key));
-        await pipeline.exec();
-      }
-    }
+    const cached = await redisClient.get(key);
+    if (cached) return JSON.parse(cached) as T;
   } catch (error) {
-    console.error(`Redis invalidateCache error for pattern ${keyPattern}:`, error);
+    console.error(`Redis GET error for key ${key}:`, (error as Error).message);
   }
+
+  const fresh = await fetchFn();
+  // A failed lookup is not cached, otherwise one bad minute could last all day.
+  if (fresh === null || fresh === undefined) return fresh;
+
+  try {
+    await redisClient.setex(key, ttlSeconds, JSON.stringify(fresh));
+  } catch (error) {
+    console.error(`Redis SET error for key ${key}:`, (error as Error).message);
+  }
+  return fresh;
 }
 
 export default redisClient;

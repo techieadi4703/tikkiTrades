@@ -1,5 +1,5 @@
 import React from "react";
-import { getCompanyNewsWithSentiment } from "@/lib/actions/news.actions";
+import { getCompanyNewsWithSentiment } from "@/lib/server/news";
 import NewsFeedClient from "./NewsFeedClient";
 
 import SentinelScoreClient from "./SentinelScoreClient";

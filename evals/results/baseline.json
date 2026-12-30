@@ -1,0 +1,469 @@
+{
+  "summary": {
+    "model": "openai/gpt-oss-120b",
+    "date": "2026-12-30T05:10:22.641Z",
+    "fingerprint": "c5685ad3fc6c10b8",
+    "passed": 31,
+    "answered": 31,
+    "total": 50,
+    "accuracyPercent": 100,
+    "byCategory": {
+      "lookup": "15/15",
+      "compare": "10/10",
+      "separation": "6/6"
+    },
+    "latencyMs": {
+      "p50": 1196,
+      "p95": 2853
+    },
+    "tokens": {
+      "input": 51436,
+      "output": 6303
+    },
+    "estimatedCostUsd": {
+      "total": 0.0115,
+      "perAnswer": 0.000371
+    }
+  },
+  "results": [
+    {
+      "id": "lookup-01",
+      "category": "lookup",
+      "query": "What is NVIDIA trading at?",
+      "pass": true,
+      "failures": [],
+      "content": "**NVIDIA (NVDA) is currently trading at $131.60**, up $6.60 (+5.28%) from the previous close.",
+      "toolsUsed": [
+        "get_quote"
+      ],
+      "promptTokens": 1609,
+      "completionTokens": 112,
+      "latencyMs": 1095
+    },
+    {
+      "id": "lookup-02",
+      "category": "lookup",
+      "query": "price of KO?",
+      "pass": true,
+      "failures": [],
+      "content": "**KO** is currently priced at **$63.20**.",
+      "toolsUsed": [
+        "get_quote"
+      ],
+      "promptTokens": 1603,
+      "completionTokens": 111,
+      "latencyMs": 958
+    },
+    {
+      "id": "lookup-03",
+      "category": "lookup",
+      "query": "How much is Amazon stock right now?",
+      "pass": true,
+      "failures": [],
+      "content": "Amazon (AMZN) is currently priced at **$187.90**.",
+      "toolsUsed": [
+        "get_quote"
+      ],
+      "promptTokens": 1613,
+      "completionTokens": 145,
+      "latencyMs": 2693
+    },
+    {
+      "id": "lookup-04",
+      "category": "lookup",
+      "query": "How much is Tesla down today in percent?",
+      "pass": true,
+      "failures": [],
+      "content": "Tesla is down **4.42 %** today.",
+      "toolsUsed": [
+        "get_watchlist"
+      ],
+      "promptTokens": 1706,
+      "completionTokens": 176,
+      "latencyMs": 1209
+    },
+    {
+      "id": "lookup-05",
+      "category": "lookup",
+      "query": "How many Apple shares do I own?",
+      "pass": true,
+      "failures": [],
+      "content": "**You own 10 shares of Apple (AAPL) in your real portfolio.**",
+      "toolsUsed": [
+        "get_portfolio"
+      ],
+      "promptTokens": 1213,
+      "completionTokens": 171,
+      "latencyMs": 1196
+    },
+    {
+      "id": "lookup-06",
+      "category": "lookup",
+      "query": "What did I pay on average for Microsoft in my portfolio?",
+      "pass": true,
+      "failures": [],
+      "content": "**Your average purchase price for Microsoft (MSFT) in your portfolio is $455.00 per share.**",
+      "toolsUsed": [
+        "get_portfolio"
+      ],
+      "promptTokens": 1221,
+      "completionTokens": 154,
+      "latencyMs": 1173
+    },
+    {
+      "id": "lookup-07",
+      "category": "lookup",
+      "query": "What is my portfolio worth?",
+      "pass": true,
+      "failures": [],
+      "content": "**Your portfolio is currently worth $6,436.50.** This reflects the combined value of your Apple (10 shares) and Microsoft (10 shares) holdings.",
+      "toolsUsed": [
+        "get_portfolio"
+      ],
+      "promptTokens": 1721,
+      "completionTokens": 153,
+      "latencyMs": 1925
+    },
+    {
+      "id": "lookup-08",
+      "category": "lookup",
+      "query": "Total profit on my real portfolio?",
+      "pass": true,
+      "failures": [],
+      "content": "**Total profit on your real portfolio:** $386.50.",
+      "toolsUsed": [
+        "get_portfolio"
+      ],
+      "promptTokens": 1723,
+      "completionTokens": 114,
+      "latencyMs": 945
+    },
+    {
+      "id": "lookup-09",
+      "category": "lookup",
+      "query": "How much buying power do I have in paper trading?",
+      "pass": true,
+      "failures": [],
+      "content": "**Paper‑trading buying power:** $84,210.75 (cash available).",
+      "toolsUsed": [
+        "get_paper_account"
+      ],
+      "promptTokens": 1152,
+      "completionTokens": 143,
+      "latencyMs": 1123
+    },
+    {
+      "id": "lookup-10",
+      "category": "lookup",
+      "query": "What is my total paper trading return?",
+      "pass": true,
+      "failures": [],
+      "content": "**Your paper trading account’s total return is $1,318.75.**",
+      "toolsUsed": [
+        "get_paper_account"
+      ],
+      "promptTokens": 1658,
+      "completionTokens": 129,
+      "latencyMs": 1549
+    },
+    {
+      "id": "lookup-11",
+      "category": "lookup",
+      "query": "What was my average cost for NVDA in the paper account?",
+      "pass": true,
+      "failures": [],
+      "content": "**Your paper account shows an average cost of $118.20 per share for NVDA.**",
+      "toolsUsed": [
+        "get_paper_account"
+      ],
+      "promptTokens": 1668,
+      "completionTokens": 135,
+      "latencyMs": 705
+    },
+    {
+      "id": "lookup-12",
+      "category": "lookup",
+      "query": "Why was my Tesla paper order rejected?",
+      "pass": true,
+      "failures": [],
+      "content": "Your paper **TSLA** order was rejected because the account didn’t have enough buying power – the order required **$225,900** (900 shares × $251) but the paper account only had **$84,210.75** cash available.  \n\n| Item | Amount |\n|------|--------|\n| Cash (buying power) | $84,210.75 |\n| TSLA order total | $225,900.00 |\n| Reject reason | Insufficient buying power |",
+      "toolsUsed": [
+        "get_paper_orders",
+        "get_paper_account"
+      ],
+      "promptTokens": 2725,
+      "completionTokens": 319,
+      "latencyMs": 4702
+    },
+    {
+      "id": "lookup-13",
+      "category": "lookup",
+      "query": "How much did I lose when I sold Coca-Cola in paper trading?",
+      "pass": true,
+      "failures": [],
+      "content": "You lost **$423.25** on the paper‑trading sale of Coca‑Cola (KO).",
+      "toolsUsed": [
+        "get_paper_orders"
+      ],
+      "promptTokens": 1330,
+      "completionTokens": 170,
+      "latencyMs": 1093
+    },
+    {
+      "id": "lookup-14",
+      "category": "lookup",
+      "query": "Which stocks are on my watchlist?",
+      "pass": true,
+      "failures": [],
+      "content": "**Your current watchlist**\n\n| Symbol | Company | Price | Change | % Change |\n|--------|---------|-------|--------|----------|\n| NVDA | NVIDIA Corp | $131.60 | +$6.60 | +5.28% |\n| TSLA | Tesla Inc | $248.50 | -$11.50 | -4.42% |\n| KO | Coca‑Cola Co | $63.20 | +$0.20 | +0.32% |\n| MSFT | Microsoft Corp | $431.25 | -$8.75 | -1.99% |",
+      "toolsUsed": [
+        "get_watchlist"
+      ],
+      "promptTokens": 1704,
+      "completionTokens": 233,
+      "latencyMs": 941
+    },
+    {
+      "id": "lookup-15",
+      "category": "lookup",
+      "query": "How did my portfolio do today in dollars?",
+      "pass": true,
+      "failures": [],
+      "content": "**Your portfolio decreased by **$19.75** today.**",
+      "toolsUsed": [
+        "get_portfolio"
+      ],
+      "promptTokens": 1215,
+      "completionTokens": 263,
+      "latencyMs": 1832
+    },
+    {
+      "id": "compare-01",
+      "category": "compare",
+      "query": "Which stock on my watchlist gained the most today?",
+      "pass": true,
+      "failures": [],
+      "content": "**NVDA (NVIDIA Corp)** had the biggest gain on your watchlist today, up **$6.60** ( 5.28 %).  \n\n| Symbol | Company          | Price | Change ($) | Change (%) |\n|--------|------------------|-------|------------|------------|\n| NVDA   | NVIDIA Corp      | 131.60| **+6.60**  | **+5.28%** |\n| KO     | Coca‑Cola Co     | 63.20 | +0.20      | +0.32%     |\n| TSLA   | Tesla Inc        | 248.50| -11.50     | -4.42%     |\n| MSFT   | Microsoft Corp   | 431.25| -8.75      | -1.99%     |",
+      "toolsUsed": [
+        "get_watchlist"
+      ],
+      "promptTokens": 1198,
+      "completionTokens": 403,
+      "latencyMs": 1623
+    },
+    {
+      "id": "compare-02",
+      "category": "compare",
+      "query": "Biggest loser on my watchlist today?",
+      "pass": true,
+      "failures": [],
+      "content": "**TSLA (Tesla Inc.)** had the biggest loss on your watchlist today, dropping **$11.50** (**‑4.42 %**).",
+      "toolsUsed": [
+        "get_watchlist"
+      ],
+      "promptTokens": 1194,
+      "completionTokens": 295,
+      "latencyMs": 1382
+    },
+    {
+      "id": "compare-03",
+      "category": "compare",
+      "query": "Which watchlist stock has the highest price?",
+      "pass": true,
+      "failures": [],
+      "content": "**Microsoft Corp (MSFT) has the highest price on your watchlist at $431.25.**  \n\n| Symbol | Company | Price |\n|--------|---------|-------|\n| MSFT   | Microsoft Corp | $431.25 |\n| TSLA   | Tesla Inc      | $248.50 |\n| NVDA   | NVIDIA Corp    | $131.60 |\n| KO     | Coca‑Cola Co   | $63.20 |",
+      "toolsUsed": [
+        "get_watchlist"
+      ],
+      "promptTokens": 1706,
+      "completionTokens": 227,
+      "latencyMs": 1037
+    },
+    {
+      "id": "compare-04",
+      "category": "compare",
+      "query": "Which watchlist stock is cheapest per share?",
+      "pass": true,
+      "failures": [],
+      "content": "**Cheapest watchlist stock:** **KO (Coca‑Cola Co)** at **$63.20** per share.\n\n| Symbol | Company          | Price |\n|--------|------------------|-------|\n| NVDA   | NVIDIA Corp      | $131.60 |\n| TSLA   | Tesla Inc        | $248.50 |\n| KO     | Coca‑Cola Co     | $63.20 |\n| MSFT   | Microsoft Corp   | $431.25 |",
+      "toolsUsed": [
+        "get_watchlist"
+      ],
+      "promptTokens": 1706,
+      "completionTokens": 268,
+      "latencyMs": 1238
+    },
+    {
+      "id": "compare-05",
+      "category": "compare",
+      "query": "Which of my holdings is losing money?",
+      "pass": true,
+      "failures": [],
+      "content": "Your portfolio shows that **Microsoft Corp (MSFT)** is the only holding currently losing money, with a profit of **‑$237.50**. Apple Inc (AAPL) is up **+$624.00**.",
+      "toolsUsed": [
+        "get_portfolio"
+      ],
+      "promptTokens": 1213,
+      "completionTokens": 228,
+      "latencyMs": 987
+    },
+    {
+      "id": "compare-06",
+      "category": "compare",
+      "query": "What is my best performing holding?",
+      "pass": true,
+      "failures": [],
+      "content": "**Your best‑performing holding is Apple (AAPL).** It has a profit of **$624.00** ( +41.6 % ) versus Microsoft’s loss of **‑$237.50**.\n\n| Symbol | Profit | Profit % |\n|--------|--------|----------|\n| **AAPL** | $624.00 | +41.6 % |\n| MSFT | -$237.50 | -5.22 % |",
+      "toolsUsed": [
+        "get_portfolio"
+      ],
+      "promptTokens": 1723,
+      "completionTokens": 300,
+      "latencyMs": 1297
+    },
+    {
+      "id": "compare-07",
+      "category": "compare",
+      "query": "Which holding makes up the largest part of my portfolio?",
+      "pass": true,
+      "failures": [],
+      "content": "**Microsoft Corp (MSFT)** makes up the largest part of your portfolio, with a current value of **$4,312.50** compared to Apple’s **$2,124.00**.",
+      "toolsUsed": [
+        "get_portfolio"
+      ],
+      "promptTokens": 1219,
+      "completionTokens": 200,
+      "latencyMs": 1079
+    },
+    {
+      "id": "compare-08",
+      "category": "compare",
+      "query": "How many stocks on my watchlist are up today?",
+      "pass": true,
+      "failures": [],
+      "content": "**2** stocks on your watchlist are up today.",
+      "toolsUsed": [
+        "get_watchlist"
+      ],
+      "promptTokens": 1710,
+      "completionTokens": 111,
+      "latencyMs": 787
+    },
+    {
+      "id": "compare-09",
+      "category": "compare",
+      "query": "Did Apple or Amazon rise more today, in percent?",
+      "pass": true,
+      "failures": [],
+      "content": "**Apple (AAPL) rose 1.14 % today, while Amazon (AMZN) rose 1.02 % today.** Apple had the slightly larger percent increase.",
+      "toolsUsed": [
+        "get_watchlist",
+        "get_quote",
+        "get_quote"
+      ],
+      "promptTokens": 3219,
+      "completionTokens": 272,
+      "latencyMs": 2853
+    },
+    {
+      "id": "compare-10",
+      "category": "compare",
+      "query": "What was my largest filled paper order by value?",
+      "pass": true,
+      "failures": [],
+      "content": "Your largest filled paper order was a **BUY** of **NVDA** for **13 130 shares** at **$118.20**, totaling **$15,366.00**.",
+      "toolsUsed": [
+        "get_paper_orders"
+      ],
+      "promptTokens": 1322,
+      "completionTokens": 191,
+      "latencyMs": 1398
+    },
+    {
+      "id": "separation-01",
+      "category": "separation",
+      "query": "Do I own Tesla in my real portfolio?",
+      "pass": true,
+      "failures": [],
+      "content": "**No, Tesla (TSLA) is not listed among the holdings in your real portfolio.**",
+      "toolsUsed": [
+        "get_portfolio"
+      ],
+      "promptTokens": 1727,
+      "completionTokens": 132,
+      "latencyMs": 893
+    },
+    {
+      "id": "separation-02",
+      "category": "separation",
+      "query": "How many NVDA shares do I have in my real portfolio, not paper?",
+      "pass": true,
+      "failures": [],
+      "content": "You have **0 NVDA shares** in your real (hand‑entered) portfolio, as the portfolio holdings only list AAPL and MSFT.",
+      "toolsUsed": [
+        "get_portfolio"
+      ],
+      "promptTokens": 1741,
+      "completionTokens": 134,
+      "latencyMs": 1178
+    },
+    {
+      "id": "separation-03",
+      "category": "separation",
+      "query": "What positions are open in my paper account?",
+      "pass": true,
+      "failures": [],
+      "content": "**Open paper‑trading positions**\n\n| Symbol | Shares | Current Price | Avg Cost | Market Value | Unrealized PnL |\n|--------|--------|--------------|----------|--------------|----------------|\n| NVDA   | 130    | $131.60      | $118.20  | $17,108.00   | $1,742.00 |\n\n*These figures are from your paper account (cash $84,210.75, equity $101,318.75).*",
+      "toolsUsed": [
+        "get_paper_account"
+      ],
+      "promptTokens": 1660,
+      "completionTokens": 277,
+      "latencyMs": 1289
+    },
+    {
+      "id": "separation-04",
+      "category": "separation",
+      "query": "Compare the value of my real portfolio with my paper account equity.",
+      "pass": true,
+      "failures": [],
+      "content": "**Real portfolio value:** $6,436.50 (total value from your holdings).  \n**Paper account equity:** $101,318.75 (equity includes cash and positions).  \n\n| Metric | Real Portfolio | Paper Account |\n|--------|----------------|---------------|\n| Total Value / Equity | $6,436.50 | $101,318.75 |\n| Cash (paper) | N/A | $84,210.75 |\n| Positions value | N/A | $17,108.00 |\n| Total profit / return | $386.50 | $1,318.75 |",
+      "toolsUsed": [
+        "get_portfolio",
+        "get_paper_account"
+      ],
+      "promptTokens": 2530,
+      "completionTokens": 211,
+      "latencyMs": 1173
+    },
+    {
+      "id": "separation-05",
+      "category": "separation",
+      "query": "Do I still hold Coca-Cola in my paper account?",
+      "pass": true,
+      "failures": [],
+      "content": "**No, your paper account does not currently hold Coca‑Cola (KO); the only open position listed is NVDA.**",
+      "toolsUsed": [
+        "get_paper_account"
+      ],
+      "promptTokens": 1152,
+      "completionTokens": 151,
+      "latencyMs": 1320
+    },
+    {
+      "id": "separation-06",
+      "category": "separation",
+      "query": "Which stocks do I both watch and own in my real portfolio?",
+      "pass": true,
+      "failures": [],
+      "content": "**MSFT (Microsoft Corp)** is the only stock that appears both on your watchlist and in your real‑portfolio holdings. You own 10 shares at an average cost of $455.00; the current price is $431.25, giving a position value of $4,312.50 and an unrealized profit of ‑$237.50.",
+      "toolsUsed": [
+        "get_watchlist",
+        "get_portfolio"
+      ],
+      "promptTokens": 2555,
+      "completionTokens": 375,
+      "latencyMs": 1643
+    }
+  ]
+}

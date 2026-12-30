@@ -1,19 +1,16 @@
-import Image from "next/image";
 import Link from "next/link";
-import { auth } from "@/lib/better-auth/auth";
-import { headers } from "next/headers";
+import { getCurrentUser } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 import { TrendingUp } from "lucide-react";
 import AuthVisualPanel from "@/components/auth/AuthVisualPanel";
 
 const layout = async ({ children }: { children: React.ReactNode }) => {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (session?.user) redirect("/");
+  if (await getCurrentUser()) redirect("/");
 
   return (
-    <main className="relative h-screen flex items-center justify-center p-4 lg:p-8 overflow-hidden bg-black">
+    <main className="relative min-h-screen flex items-center justify-center p-4 lg:p-8 bg-black">
 
-      <div className="relative z-10 w-full max-w-7xl grid lg:grid-cols-[0.85fr_1.15fr] gap-8 lg:gap-12 items-center h-full max-h-[900px]">
+      <div className="relative z-10 w-full max-w-7xl grid lg:grid-cols-[0.85fr_1.15fr] gap-8 lg:gap-12 items-center">
 
         {/* Left Section: Form */}
         <section className="bg-white/5 backdrop-blur-2xl border border-white/10 rounded-[2.5rem] p-8 lg:p-12 shadow-2xl flex flex-col gap-8 max-w-xl mx-auto w-full relative overflow-hidden">

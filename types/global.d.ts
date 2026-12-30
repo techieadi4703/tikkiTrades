@@ -1,4 +1,9 @@
+import type { Server } from 'socket.io';
+
 declare global {
+  // Set by server.js so background jobs can push to connected browsers.
+  var io: Server | undefined;
+
   type SignInFormData = {
     email: string;
     password: string;

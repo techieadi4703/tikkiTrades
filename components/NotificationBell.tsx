@@ -15,39 +15,27 @@ import { useSocket } from '@/components/providers/SocketProvider';
 import { toast } from 'sonner';
 
 type Notification = {
-  _id: string;
+  id: string;
   message: string;
-  createdAt: string;
+  createdAt: string | Date;
   read: boolean;
 };
 
 export default function NotificationBell({
-  userId,
   initialNotifications,
 }: {
-  userId: string;
   initialNotifications: Notification[];
 }) {
   const [notifications, setNotifications] = useState<Notification[]>(initialNotifications || []);
   const [isOpen, setIsOpen] = useState(false);
-  const { socket, isConnected } = useSocket();
+  const { socket } = useSocket();
 
   useEffect(() => {
     if (!socket) return;
 
-    socket.emit('subscribe:portfolio', userId);
-
-    const handleAlertTriggered = (data: { ticker: string, currentPrice: number, targetPrice: number, condition: string, message: string }) => {
-      setNotifications((prev) => [
-        {
-          _id: Math.random().toString(),
-          message: data.message,
-          createdAt: new Date().toISOString(),
-          read: false,
-        },
-        ...prev,
-      ]);
-      toast.success(data.message);
+    const handleAlertTriggered = (notification: Notification) => {
+      setNotifications((prev) => [notification, ...prev.filter((n) => n.id !== notification.id)]);
+      toast.success(notification.message);
     };
 
     socket.on('alert:triggered', handleAlertTriggered);
@@ -55,11 +43,11 @@ export default function NotificationBell({
     return () => {
       socket.off('alert:triggered', handleAlertTriggered);
     };
-  }, [socket, isConnected, userId]);
+  }, [socket]);
 
   const handleMarkAsRead = async (id: string) => {
     // Optimistic update
-    setNotifications((prev) => prev.filter((n) => n._id !== id));
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
     try {
       await markNotificationRead(id);
     } catch (error) {
@@ -141,7 +129,7 @@ export default function NotificationBell({
             ) : (
               notifications.map((notification) => (
                 <motion.div
-                  key={notification._id}
+                  key={notification.id}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, x: -20, height: 0 }}
@@ -162,7 +150,7 @@ export default function NotificationBell({
                   </div>
                   
                   <button
-                    onClick={() => handleMarkAsRead(notification._id)}
+                    onClick={() => handleMarkAsRead(notification.id)}
                     className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 text-gray-500 hover:text-emerald-500 hover:bg-emerald-500/10 rounded-md"
                     title="Mark as read"
                   >

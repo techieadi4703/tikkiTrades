@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-30T05:02:36.093Z",
+  "machine": "Apple M2, client and server on the same machine, fixture prices",
+  "orders": {
+    "http_requests": 4800,
+    "distinct_orders": 4000,
+    "accounts": 100,
+    "concurrency": 50,
+    "failed_requests": 0,
+    "requests_per_second": 209,
+    "p50_ms": 275,
+    "p95_ms": 389,
+    "p99_ms": 502,
+    "filled": 3259,
+    "rejected": 741
+  },
+  "audit": {
+    "orders_missing_or_duplicated": 0,
+    "accounts_where_cash_differs_from_ledger": 0,
+    "negative_cash_accounts": 0,
+    "positions_that_differ_from_orders": 0
+  },
+  "trading_page": {
+    "connections": 20,
+    "seconds": 15,
+    "requests_per_second": 131,
+    "p50_ms": 150,
+    "p97_5_ms": 172,
+    "p99_ms": 175,
+    "errors": 0
+  }
+}

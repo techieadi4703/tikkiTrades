@@ -1,16 +1,14 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
 import NavItems from './NavItems'
 import UserDropdown from './UserDropdown'
-import { searchStocks } from '@/lib/actions/finnhub.actions'
+import { searchStocks } from '@/lib/server/market-data'
 import { TrendingUp } from 'lucide-react'
 import NotificationBell from './NotificationBell'
-import { getUnreadNotifications } from '@/lib/actions/notification.actions'
+import { getUnreadNotifications } from '@/lib/server/notifications'
 
 const Header =async ({user}:{user:User}) => {
-    const initialStocks=await searchStocks();
-    const notifications = await getUnreadNotifications();
+    const [initialStocks, notifications] = await Promise.all([searchStocks(), getUnreadNotifications(user.id)]);
   return (
     <header className='sticky top-0 z-50 bg-black/40 backdrop-blur-md border-b border-white/5'>
         <div className='container flex justify-between items-center px-6 py-4'>
@@ -24,7 +22,7 @@ const Header =async ({user}:{user:User}) => {
                 <NavItems initialStocks={initialStocks}/>
             </nav>
             <div className="flex items-center gap-2">
-                {user && <NotificationBell userId={user.id} initialNotifications={notifications} />}
+                <NotificationBell initialNotifications={notifications} />
                 <UserDropdown user={user} initialStocks={initialStocks}/>
             </div>
         </div>

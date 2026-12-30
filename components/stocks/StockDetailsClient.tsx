@@ -6,12 +6,12 @@ import { TrendingUp } from "lucide-react";
 import TradingViewWidget from "@/components/TradingViewWidget";
 import WatchlistButton from "@/components/WatchlistButton";
 import AddAlertModal from "@/components/stocks/AddAlertModal";
+import TradeTicket from "@/components/trading/TradeTicket";
 import {
   SYMBOL_INFO_WIDGET_CONFIG,
   CANDLE_CHART_WIDGET_CONFIG,
   BASELINE_WIDGET_CONFIG,
   TECHNICAL_ANALYSIS_WIDGET_CONFIG,
-  COMPANY_PROFILE_WIDGET_CONFIG,
   COMPANY_FINANCIALS_WIDGET_CONFIG,
 } from "@/lib/constants";
 
@@ -98,6 +98,7 @@ export default function StockDetailsClient({
 
         {/* Right column (Sentinel Score + News Feed) */}
         <div className="xl:col-span-1 flex flex-col gap-8 w-full">
+          <TradeTicket symbol={upper} />
           {newsFeedNode && (
             <motion.div
               initial={{ x: 20, opacity: 0 }}
@@ -121,7 +122,7 @@ export default function StockDetailsClient({
         {[
           { tag: 'technical-analysis.js', config: TECHNICAL_ANALYSIS_WIDGET_CONFIG(symbol), h: 464, d: 0.1 },
           { tag: 'financials.js', config: COMPANY_FINANCIALS_WIDGET_CONFIG(symbol), h: 464, d: 0.2 },
-        ].map((item, i) => (
+        ].map((item) => (
           <motion.div 
             key={item.tag}
             initial={{ y: 20, opacity: 0 }}

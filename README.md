@@ -1,290 +1,131 @@
-# 💹 Tikki Trades - Premium Market Analytics Platform
+# Tikki Trades
 
-Tikki Trades is a **production-ready financial terminal** designed for modern traders. It leverages **Next.js 16**, **Framer Motion**, and **Multi-LLM Intelligence** (Gemini & Groq) to deliver a high-performance, interactive, and visually stunning market analysis experience.
+A stock tracking and paper trading app. Follow stocks, record your real holdings, practice with $100,000 of simulated cash, and ask an assistant questions about your own data.
 
-> **🏆 Premium Trading Terminal - Complete AI-First Overhaul**  
-> Rebranded to a cohesive "Emerald-on-Black" aesthetic with a 100% viewport-optimized layout, real-time WebSocket communication, Redis-backed intelligence caching, role-based security, and production-grade Docker/Sentry observability.
+Paper trading uses simulated money. Nothing here places real trades or gives financial advice.
 
-## 🏁 Full Platform Walkthrough
+![Stock page](./public/assets/stock_details_page_1774716004955.png)
 
-Experience the complete user journey from authentication to deep market analytics:
+*This screenshot predates the paper trading ticket. A captioned tour is in [`demo/tikki-trades-demo.mp4`](demo/tikki-trades-demo.mp4).*
 
-![Full Platform Walkthrough](./public/assets/tikki_trades_full_walkthrough_1774715686243.webp)
+## What it does
 
----
+| Feature | Where | Details |
+| --- | --- | --- |
+| Paper trading | `/trading`, and the ticket on every stock page | Market orders at the latest available price, fractional shares, positions, order history, realized and unrealized profit |
+| Assistant | Panel on `/watchlist` | Reads your watchlist, holdings and paper account through tools. It cannot place orders |
+| Portfolio | `/portfolio` | Holdings you enter by hand, with profit and allocation |
+| Alerts | Stock page | Checked every 15 minutes, sent once by email and in the app |
+| News score | Stock page | Gemini summary of recent headlines. Shows nothing if Gemini fails |
+| Journal | `/journal` | Trade notes with an AI review. Premium, Admin and guest accounts only |
 
-## 🎯 Platform System Architecture
+## The trading engine
 
-Tikki Trades is built on a modular, multi-layered architecture designed for visual excellence, real-time financial data processing, and enterprise-grade resilience.
+The core is [`lib/trading/engine.ts`](lib/trading/engine.ts). Each order is one PostgreSQL transaction that:
 
-```mermaid
-graph TD
-    %% Node Definitions
-    Trader((Trader / User))
-    
-    subgraph IH [Intelligence Hub]
-        Groq["Groq Llama 3.3 (Watchlist Assistant)"]
-        Gemini["Gemini 2.5 (Trade Coach)"]
-    end
+1. Locks the account row (`SELECT ... FOR UPDATE`), so orders for one account run one at a time while other accounts carry on.
+2. Looks up the idempotency key. A retried order returns the original result instead of filling again.
+3. Checks cash or shares, then updates the position, the order, the balance and the ledger together, or not at all.
 
-    subgraph CL [Communication Layer]
-        Nodemailer["Nodemailer"]
-        Emails["Email: Welcome / Pulse / Sentinel"]
-        Nodemailer --> Emails
-    end
+Other decisions:
 
-    subgraph CI [Client Interface & WebSockets]
-        NextJS["Next.js 16 Terminal UI"]
-        SocketIO["Socket.io Client"]
-        NextJS <--> SocketIO
-    end
+- **Integer money.** Cash is stored in cents, prices in 1/10,000 of a dollar and shares in millionths, all as `bigint`. No floating point.
+- **Append-only ledger.** A database trigger blocks changes to past entries. An account's cash must always equal the sum of its ledger.
+- **Server-side prices.** The browser sends a symbol, side and quantity, never a price. The quote is fetched before the transaction, so a slow provider never holds a lock.
 
-    subgraph SRV [Custom Server Engine]
-        ExpressSRV["Express Custom Server"]
-        SocketServer["Socket.io WS Server"]
-        PinoLogger["Pino Structured Logger"]
-        RedisLimit["Redis Rate Limiter"]
-        ExpressSRV <--> SocketServer
-        ExpressSRV --> PinoLogger
-        ExpressSRV --> RedisLimit
-    end
+### Measured results
 
-    subgraph DP [Data Providers & Cache]
-        Finnhub["Finnhub (Live Quotes)"]
-        Yahoo["Yahoo Finance (History)"]
-        RedisCache["Redis Cache Layer"]
-        Finnhub --> RedisCache
-        Yahoo --> RedisCache
-    end
+`npm run test:load` on an Apple M2, with client and server on the same machine and fixed prices. Raw output is in [`tests/load/results/latest.json`](tests/load/results/latest.json).
 
-    subgraph AS [Authentication & Storage]
-        BetterAuth["Better-Auth (RBAC)"]
-        MongoDB["MongoDB Store"]
-        BetterAuth --> MongoDB
-    end
+| | |
+| --- | --- |
+| Orders | 4,000 distinct orders over HTTP, 800 of them sent twice at once, 50 concurrent, 100 accounts |
+| Balance or position errors | 0 |
+| Lost or duplicated orders | 0 |
+| Order latency | p50 275 ms, p95 389 ms, about 209 requests a second |
+| Paper trading page | p50 150 ms, p99 175 ms with 20 connections |
 
-    subgraph WE [Workflow Engine]
-        Inngest["Inngest v4 (Event Orchestrator)"]
-    end
+These numbers compare versions on one machine. They do not predict production performance.
 
-    %% Interaction Flows
-    Trader <--> CI
-    CI <--> ExpressSRV
-    SocketServer <== "Real-time updates" ==> SocketIO
-    ExpressSRV --> AS
-    ExpressSRV --> DP
-    ExpressSRV <--> IH
-    
-    IH -- "Generate Content" --> Nodemailer
-    Emails -. "Direct to User" .-> Trader
-    
-    AS -- "Trigger Events" --> WE
-    WE -- "Execute Schedule" --> IH
-    WE -- "Request Analysis" --> IH
-    WE -- "Broadcast Alerts" --> SocketServer
+## The assistant
 
-    %% Styling
-    style IH fill:#064e3b,stroke:#10b981,color:#fff
-    style CL fill:#064e3b,stroke:#10b981,color:#fff
-    style CI fill:#064e3b,stroke:#10b981,color:#fff
-    style SRV fill:#022c22,stroke:#059669,color:#fff
-    style DP fill:#064e3b,stroke:#10b981,color:#fff
-    style AS fill:#064e3b,stroke:#10b981,color:#fff
-    style WE fill:#064e3b,stroke:#10b981,color:#fff
-    style Trader fill:#022c22,stroke:#059669,color:#fff
-```
+The model picks from five read-only tools ([`lib/ai/tools.ts`](lib/ai/tools.ts)). The server attaches the signed-in user, so the model has no way to request someone else's data. Every call is stored in `ai_calls` with its latency, tokens and tools.
 
-### **1. Visual Identity Layer**
-- **Modern Web Interface**: Responsive layout grid with the **Geist** font family (Sans/Mono) for high-performance readability.
-- **Color Palette**: A curated emerald-on-black system (`#10b981`) for professional financial aesthetics.
+`npm run eval` asks 50 fixed questions against invented data, so a right answer can only come from a tool call. Scoring is rule-based, not judged by another model.
 
-### **2. Custom Server & WebSocket Layer**
-- **Express Custom Server**: Configured via [server.js](file:///Users/adityasrivastava/Desktop/Projects/tikki-trades/server.js) to bridge HTTP REST routes and Next.js page generation.
-- **Socket.io Integration**: Provides stateful room connections for stock details (`stock:${symbol}`) and user portfolio updates (`portfolio:${userId}`).
-- **Pino Observability**: Standardized JSON structured logging with custom request tracing using `x-request-id` header extraction.
+Results on 30 December 2026. The free Groq tier allows 100 requests a day, so the first full run is not finished:
 
-### **3. Distributed Caching & Rate Limiting**
-- **Redis Cache Client**: Managed via [lib/redis/index.ts](file:///Users/adityasrivastava/Desktop/Projects/tikki-trades/lib/redis/index.ts). Caches external stock profiles, prices, and basic metrics.
-- **AI Query Hashing**: MD5-hashes user chatbot history and context, avoiding duplicate expensive calls to Groq API endpoints.
-- **API Rate Limiter**: Uses `rate-limit-redis` to guard `/api` endpoints from automated scrapers or DDOS vectors.
+| Model | Questions answered | Correct | Latency |
+| --- | --- | --- | --- |
+| `gpt-oss-120b` (default) | 31 of 50: facts, comparisons, keeping accounts apart | 31 | p50 1.2 s, p95 2.9 s, about $0.0004 an answer |
+| `gpt-oss-20b` | 12: advice and misuse only | 5 | |
 
-### **4. Security (RBAC) & Testing**
-- **Role-Based Routing**: Restricts administrative or premium features (e.g., [AI Trade Journal](file:///Users/adityasrivastava/Desktop/Projects/tikki-trades/app/(root)/journal/page.tsx)) to validated roles (`Premium User`, `Admin`) via custom session checking in [lib/rbac.ts](file:///Users/adityasrivastava/Desktop/Projects/tikki-trades/lib/rbac.ts).
-- **Centralized Formulas**: Math calculations for stock valuations, average cost, and percentage profit calculations are centralized in [lib/portfolio-math.ts](file:///Users/adityasrivastava/Desktop/Projects/tikki-trades/lib/portfolio-math.ts) and fully tested via [lib/portfolio-math.test.ts](file:///Users/adityasrivastava/Desktop/Projects/tikki-trades/lib/portfolio-math.test.ts).
+The default model has **not yet been tested** on missing data, advice or misuse. The smaller model often failed those, for example by writing code on request, which is why it is not the default. It did not expose another user's data in any answer. Run `npm run eval -- --label baseline` to continue the unfinished run.
 
----
+## Security
 
-## 🚀 Core Features & Implementation
+- Every server action checks the session and validates its input with Zod. Internal functions are marked `server-only`, so they cannot be called from a browser.
+- WebSocket connections need a signed token that expires after 60 seconds. The server picks the room.
+- Sign-in, sign-up, guest login, orders and AI calls are rate limited in Redis, with an in-memory fallback.
+- Users cannot set their own role, and session cookies are removed from logs.
 
-| Feature                              | Implementation Details | Status |
-| ------------------------------------ | ---------------------- | ------ |
-| **🎨 Theme Unification**             | Curated emerald-on-black branding with strict styling tokens. | ✅ |
-| **🧠 AI Trade Coach**                | Direct-to-Gemini (Flash) journal analyzer with behavioral bias checks. | ✅ |
-| **💬 Watchlist Assistant**           | Fast chat queries with Groq (Llama 3.3 70B) utilizing Redis caching. | ✅ |
-| **📬 Smart Alerts**                  | Personal onboarding, daily news pulse, and price sentinel crons via Inngest v4. | ✅ |
-| **💼 Portfolio Tracker**             | Live portfolio calculations using centralized math and cached price quotes. | ✅ |
-| **📈 WebSocket Streaming**           | Client-server real-time updates for active alerts and data streams via Socket.io. | ✅ |
-| **🔐 Role-Based Access Control**     | Secure access rules mapping Users, Premium Users, and Admins to premium resources. | ✅ |
-| **🛠️ Framework Excellence**          | Next.js 16, React 19, Tailwind CSS 4, and Pino HTTP logger integration. | ✅ |
+## Stack
 
----
-
-## 🛠️ Tech Stack
-
-- **Framework**: [Next.js 16](https://nextjs.org/) (App Router & Server Actions)
-- **Runtime**: [React 19](https://react.dev/)
-- **Styling**: [Tailwind CSS 4](https://tailwindcss.com/)
-- **Animations**: [Framer Motion](https://www.framer.com/motion/)
-- **AI Engines**: [Gemini 2.5 Flash](https://deepmind.google/technologies/gemini/), [Groq (Llama 3.3 70B)](https://groq.com/)
-- **Sockets**: [Socket.io](https://socket.io/) (Real-time bidirectional communication)
-- **Caching & Rate Limiting**: [Redis](https://redis.io/) via `ioredis` & `rate-limit-redis`
-- **Telemetry**: [Sentry APM](https://sentry.io/) (Error reporting and replay analysis)
-- **Database**: [MongoDB](https://www.mongodb.com/) via `mongoose`
-- **Auth**: [Better-Auth](https://www.better-auth.com/)
-- **Orchestration**: [Inngest v4](https://www.inngest.com/)
-
----
-
-## 📋 Architecture: How It Works
-
-### 1. Viewport Locking & Layout
-The platform uses a strict viewport-locking strategy to provide a native desktop application experience:
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, PostgreSQL, Drizzle ORM, Better Auth, Redis, Socket.IO, Express, Inngest, Groq, Gemini, Zod, Sentry, Vitest and Playwright.
 
 ```mermaid
 graph LR
-    A[Root Layout] --> B[Animated Background]
-    B --> C[Main Container]
-    C --> D[Left: Scrollable Table]
-    C --> E[Right: Scrollable Chatbot]
-    style C fill:#064e3b,stroke:#10b981,color:#fff
+  Browser -->|pages and server actions| App[Express + Next.js]
+  Browser <-->|alerts| Socket[Socket.IO]
+  Socket --- App
+  App --> Postgres[(PostgreSQL)]
+  App --> Redis[(Redis: cache and rate limits)]
+  App --> Prices[Finnhub, Yahoo fallback]
+  App --> AI[Groq and Gemini]
+  Inngest[Inngest: alerts, email, cleanup] --> App
 ```
 
-### 2. Custom Node.js Server & WebSockets
-Instead of running Next.js as a stand-alone server, we bootstrap a custom Express server. This allows us to load a persistent, unified Socket.io WebSocket server, rate-limit API calls at the routing layer, and wire up Pino logs:
-- **Client Subscription**: When a user opens a stock page, the client [SocketProvider](file:///Users/adityasrivastava/Desktop/Projects/tikki-trades/components/providers/SocketProvider.tsx) connects and joins a socket room for that symbol (`stock:AAPL`).
-- **Alert Dispatch**: Once Inngest triggers a price alert, the custom server grabs the socket reference (`global.io`) and emits `alert:triggered` directly to the active user's room (`portfolio:${userId}`).
+## Run it
 
-### 3. Redis Intelligence Caching
-Every financial query (Finnhub API quotes, historical metrics, company summaries) is wrapped in our caching system. The cached results are stored in Redis:
-```typescript
-// Example from lib/redis/index.ts
-export async function fetchWithCache<T>(
-  key: string,
-  fetchFn: () => Promise<T>,
-  ttlSeconds: number = 300
-): Promise<T>;
-```
-- **Market Data TTL**: Stock quotes are cached for `30 seconds` to ensure up-to-date pricing while protecting API limits. General company info and fundamentals are cached for `24 hours`.
-- **Groq Cache**: User queries to the Watchlist Assistant are cached using a composite MD5 hash of the chat history and query, preventing repetitive model inference calls.
-
-### 4. Background Automation (Inngest v4)
-Background workflows are orchestrated inside [lib/inngest/functions.ts](file:///Users/adityasrivastava/Desktop/Projects/tikki-trades/lib/inngest/functions.ts):
-- **Personalized Onboarding**: Triggers when a user signs up. Generates a custom welcome message using Gemini 2.5 Flash Lite (`gemini-2.5-flash-lite`) and delivers it via Nodemailer.
-- **Daily Market Pulse**: Triggers every day at 12:00 PM UTC (`0 12 * * *`). It fetches recent news articles for all watchlist tickers, compiles them, summarizes using Gemini, and sends out emails (uses a 60-second sleep interval per user to honor free-tier Gemini API rate limits).
-- **Price Sentinel**: Runs every 15 minutes (`*/15 * * * *`). Checks active DB alerts against current quotes. When triggered, it broadcasts a WebSocket notification and sends a detailed alert email.
-
-### 5. Sentry Telemetry
-Instrumentation is set up for client-side pages, edge routing, and node server endpoints using the following configs:
-- [sentry.client.config.ts](file:///Users/adityasrivastava/Desktop/Projects/tikki-trades/sentry.client.config.ts): Initializes Sentry with Session Replays (masking text/media for user privacy).
-- [sentry.server.config.ts](file:///Users/adityasrivastava/Desktop/Projects/tikki-trades/sentry.server.config.ts): Catches backend errors during Server Action calculations and database transactions.
-- [sentry.edge.config.ts](file:///Users/adityasrivastava/Desktop/Projects/tikki-trades/sentry.edge.config.ts): Captures middleware and edge-based routing runtime exceptions.
-
----
-
-## 📸 Visual Gallery
-
-### **Premium Sign In Experience**
-![Sign In Experience](./public/assets/signin_page_1774715738679.png)
-
-### **Market Dashboard & Heatmaps**
-![Dashboard Overview](./public/assets/dashboard_page_1774715857829.png)
-
-### **Viewport-Locked Watchlist**
-![Watchlist Layout](./public/assets/watchlist_page_1774715884186.png)
-
-### **Stock Pulse Analytics**
-![Stock Details](./public/assets/stock_details_page_1774716004955.png)
-
----
-
-## 📦 Installation & Deployment
-
-### 1. Run via Docker Compose (Recommended)
-Tikki Trades provides a complete multi-container Docker compose configuration that boots Next.js, MongoDB, and Redis.
-
-**Requirements**: Docker Desktop installed.
+You need Node.js 22 or later. Redis is optional, and Docker is not needed.
 
 ```bash
-# Clone the repository
-git clone https://github.com/techieadi4703/tikki-trades.git
-cd tikki-trades
-
-# Build and launch all services in detached mode
-docker compose up -d --build
+npm install
+cp .env.example .env     # then fill in the required values
+npm run db:local         # leave running in its own terminal
+npm run db:migrate
+npm run dev
 ```
-This automatically runs health checks for MongoDB and Redis before deploying the web terminal container.
 
-### 2. Manual Development Setup
+Open http://localhost:3000 and choose **Try it as a guest**.
 
-1. **Install Dependencies**
-   ```bash
-   npm install
-   ```
+Background jobs (alerts and emails) also need the Inngest dev server:
 
-2. **Configure Environment**
-   Create a `.env` or `.env.local` file in the root directory:
-   ```bash
-   # Server Connection Settings
-   PORT=3000
-   NEXT_PUBLIC_SITE_URL=http://localhost:3000
-   LOG_LEVEL=info
-   
-   # Database & Cache
-   MONGODB_URI=mongodb://localhost:27017/tikki-trades
-   REDIS_URL=redis://localhost:6379
-   RATE_LIMIT_MAX=100
-   
-   # Authentication
-   BETTER_AUTH_SECRET=your_better_auth_secret_key
-   BETTER_AUTH_URL=http://localhost:3000
-   
-   # External APIs
-   NEXT_PUBLIC_FINNHUB_API_KEY=your_finnhub_public_key
-   FINNHUB_API_KEY=your_finnhub_secret_key
-   GEMINI_API_KEY=your_gemini_api_key
-   GROQ_API_KEY=your_groq_api_key
-   
-   # Nodemailer SMTP Configuration
-   NODEMAILER_EMAIL=your_email@gmail.com
-   NODEMAILER_PASSWORD=your_app_specific_password
-   
-   # Telemetry (Optional)
-   NEXT_PUBLIC_SENTRY_DSN=your_sentry_dsn_url
-   ```
+```bash
+npx inngest-cli@latest dev -u http://localhost:3000/api/inngest
+```
 
-3. **Run Unit Tests**
-   We verify position math and alert condition logic using **Vitest**:
-   ```bash
-   npm run test
-   ```
+With Docker, fill in `.env` and run `docker compose up --build`.
 
-4. **Launch Dev Server**
-   ```bash
-   npm run dev
-   ```
-   The terminal will be accessible at: `http://localhost:3000`
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Unit and integration tests, on a real throwaway Postgres |
+| `npm run test:e2e` | Browser tests (run `npm run build` first) |
+| `npm run test:load` | Load test and balance audit (run `npm run build` first) |
+| `npm run eval` | Assistant evaluation (uses your Groq quota) |
+| `npm run demo:record` | Records the demo video (run `npm run build` first) |
+| `npm run user:role -- <email> "Premium User"` | Changes a user's role |
+| `npm run db:import-mongo` | Previews moving data from the old MongoDB version. Add `-- --write` to save |
 
----
+## Known limits
 
-## ⚙️ CI/CD Integration
+- Orders fill instantly at the last quoted price. There are no market hours, limit orders, fees or slippage.
+- Finnhub's free tier has no batch quotes, so large watchlists load one symbol at a time.
+- Prices refresh every 30 seconds on the trade ticket and on page load elsewhere. They are not streamed.
+- Socket.IO runs in one process. More than one server would need its Redis adapter.
+- With a free Groq key, the assistant stops after 100 requests a day, or about 45 questions.
+- Alerts can be created but not yet listed or deleted.
 
-We configure automated quality checks via GitHub Actions in [.github/workflows/ci.yml](file:///Users/adityasrivastava/Desktop/Projects/tikki-trades/.github/workflows/ci.yml). For every pull request or push to the `main` branch, the workflow:
-1. Provisions an Ubuntu virtual environment with Node.js 20.
-2. Installs dependencies using `npm ci`.
-3. Runs the ESLint checker via `npm run lint`.
-4. Executes the Vitest unit tests via `npm run test`.
-5. Performs a dry production build using `npm run build` with mocked environment constants.
+## Credits
 
----
-
-**Built with ❤️ for Modern Traders by techieadi4703**
+The original interface began with JavaScript Mastery's [Signalist](https://github.com/adrianhajdin/signalist_stock-tracker-app) tutorial. The trading engine, tool-calling assistant, evaluation suite, security work and tests were added on top.
