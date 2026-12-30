@@ -1,6 +1,6 @@
 import { getUserJournalEntries } from "@/lib/actions/journal.actions";
 import JournalClient from "./journal-client";
-import { requireRole } from "@/lib/rbac";
+import { JOURNAL_ROLES, requirePageRole } from "@/lib/auth/session";
 
 export const metadata = {
   title: "AI Trade Journal | Tikki Trades",
@@ -8,7 +8,7 @@ export const metadata = {
 };
 
 const JournalPage = async () => {
-  await requireRole(["Premium User", "Admin"]);
+  await requirePageRole(JOURNAL_ROLES);
 
   const entries = await getUserJournalEntries();
 

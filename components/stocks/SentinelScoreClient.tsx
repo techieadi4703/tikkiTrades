@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TrendingUp, TrendingDown, ChevronDown, ChevronUp, Info, Activity } from 'lucide-react';
-import { SentinelScore } from '@/database/models/newsCache.model';
+import type { SentinelScore } from '@/db/schema';
 
 export default function SentinelScoreClient({ scoreData }: { scoreData?: SentinelScore }) {
   const [isOpen, setIsOpen] = useState(false);

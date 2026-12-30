@@ -4,7 +4,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { ExternalLink, Clock, Newspaper } from 'lucide-react';
 import { formatTimeAgo } from '@/lib/utils';
-import { NewsArticle } from '@/database/models/newsCache.model';
+import type { NewsArticle } from '@/db/schema';
 
 interface NewsFeedClientProps {
   articles: NewsArticle[];
@@ -68,9 +68,11 @@ export default function NewsFeedClient({ articles }: NewsFeedClientProps) {
                 <span className="text-[11px] font-bold text-gray-400 tracking-wider uppercase">
                   {article.source}
                 </span>
+                {article.sentiment && (
                 <span className={`text-[10px] px-2 py-0.5 rounded border ${getSentimentStyles(article.sentiment)} font-semibold tracking-wide uppercase`}>
                   {article.sentiment}
                 </span>
+                )}
               </div>
               <h3 className="text-base sm:text-lg font-bold text-gray-100 group-hover:text-emerald-400 transition-colors leading-snug line-clamp-2">
                 {article.headline}

@@ -1,55 +1,26 @@
-FROM node:18-alpine AS base
-
-# Install dependencies only when needed
-FROM base AS deps
-RUN apk add --no-cache libc6-compat
+FROM node:22-alpine AS base
 WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
 
-# Install dependencies based on the preferred package manager
-COPY package.json package-lock.json* ./
+FROM base AS deps
+COPY package.json package-lock.json ./
 RUN npm ci
 
-# Rebuild the source code only when needed
-FROM base AS builder
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
+FROM deps AS builder
 COPY . .
+# Tests are left out of the image, and CI has already type-checked them.
+RUN npm run build && npm prune --omit=dev
 
-# Environment variables must be present at build time for Next.js to bake them in (or at runtime for server)
-# Here we just run build. Next.js custom server will handle the rest.
-ENV NEXT_TELEMETRY_DISABLED 1
-
-RUN npm run build
-
-# Production image, copy all the files and run next
 FROM base AS runner
-WORKDIR /app
-
-ENV NODE_ENV production
-ENV NEXT_TELEMETRY_DISABLED 1
-
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
-
-COPY --from=builder /app/public ./public
-
-# Set the correct permission for prerender cache
-RUN mkdir .next
-RUN chown nextjs:nodejs .next
-
-# Automatically leverage output traces to reduce image size
-# https://nextjs.org/docs/advanced-features/output-file-tracing
-# Wait, for custom server we need more than just standalone. We copy the whole .next folder and server.js
-COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next
+ENV NODE_ENV=production
+COPY --from=builder /app/package.json ./
 COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/server.js ./server.js
-
-USER nextjs
-
+COPY --from=builder --chown=node:node /app/.next ./.next
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/server.js ./
+COPY --from=builder /app/lib/auth/socket-token.mjs ./lib/auth/socket-token.mjs
+COPY --from=builder /app/scripts ./scripts
+COPY --from=builder /app/db/migrations ./db/migrations
+USER node
 EXPOSE 3000
-
-ENV PORT 3000
-ENV HOSTNAME "0.0.0.0"
-
 CMD ["node", "server.js"]

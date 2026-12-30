@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { io, Socket } from "socket.io-client";
+import { getSocketToken } from "@/lib/actions/auth.actions";
 
 type SocketContextType = {
   socket: Socket | null;
@@ -20,9 +21,11 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
   const [isConnected, setIsConnected] = useState(false);
 
   useEffect(() => {
-    const socketInstance = io(process.env.NEXT_PUBLIC_SITE_URL || "", {
-      path: "/socket.io",
-      addTrailingSlash: false,
+    const socketInstance = io({
+      // Runs on every reconnect, so the short-lived token is always fresh.
+      auth: (done) => {
+        getSocketToken().then((token) => done({ token }), () => done({}));
+      },
     });
 
     socketInstance.on("connect", () => {

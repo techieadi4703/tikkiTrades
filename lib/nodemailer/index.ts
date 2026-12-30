@@ -15,13 +15,16 @@ export const transporter = nodemailer.createTransport({
     }
 })
 
+const escapeHtml = (text: string) =>
+    text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 export const sendWelcomeEmail = async ({ email, name, intro }: WelcomeEmailData) => {
     const htmlTemplate = WELCOME_EMAIL_TEMPLATE
-        .replace('{{name}}', name)
-        .replace('{{intro}}', intro);
+        .replaceAll('{{name}}', () => escapeHtml(name))
+        .replace('{{intro}}', () => intro);
 
     const mailOptions = {
-        from: `"Tikki Trades" <techie.adi47@gmail.com>`,
+        from: `"Tikki Trades" <${process.env.NODEMAILER_EMAIL}>`,
         to: email,
         subject: `Welcome to Tikki Trades - your stock market toolkit is ready!`,
         text: 'Thanks for joining Tikki Trades',
@@ -36,10 +39,10 @@ export const sendNewsSummaryEmail = async (
 ): Promise<void> => {
     const htmlTemplate = NEWS_SUMMARY_EMAIL_TEMPLATE
         .replace('{{date}}', date)
-        .replace('{{newsContent}}', newsContent);
+        .replace('{{newsContent}}', () => newsContent);
 
     const mailOptions = {
-        from: `"Tikki Trades News" <techie.adi47@gmail.com>`,
+        from: `"Tikki Trades News" <${process.env.NODEMAILER_EMAIL}>`,
         to: email,
         subject: `📈 Market News Summary Today - ${date}`,
         text: `Today's market news summary from Tikki Trades`,
@@ -65,7 +68,7 @@ export const sendPriceAlertEmail = async (
     const direction = condition === 'above' ? 'Above' : 'Below';
 
     const mailOptions = {
-        from: `"Tikki Trades Alerts" <techie.adi47@gmail.com>`,
+        from: `"Tikki Trades Alerts" <${process.env.NODEMAILER_EMAIL}>`,
         to: email,
         subject: `${emoji} Price Alert: ${symbol} is ${direction} ${targetPrice}`,
         text: `Price Alert: ${symbol} is now ${currentPrice}, which is ${direction.toLowerCase()} your target of ${targetPrice}.`,

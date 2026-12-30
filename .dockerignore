@@ -1,0 +1,13 @@
+.git
+.next
+.pgdata
+node_modules
+.env
+.env.*
+!.env.example
+test-results
+playwright-report
+evals/results
+tests
+*.log
+.DS_Store
